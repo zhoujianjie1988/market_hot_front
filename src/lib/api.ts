@@ -89,7 +89,10 @@ type CompanySearchResponse = {
   csv2_raw: Record<string, number>;
 };
 
-const DEFAULT_API_BASE = "http://127.0.0.1:8000";
+const DEFAULT_API_BASE =
+  process.env.NODE_ENV === "production"
+    ? "http://43.160.243.207"
+    : "http://127.0.0.1:8000";
 
 export function getApiBaseUrl() {
   return process.env.MARKET_HOT_API_BASE_URL ?? DEFAULT_API_BASE;
