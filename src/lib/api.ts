@@ -83,16 +83,32 @@ export type OverviewStatsResponse = {
   sources: OverviewStatSource[];
 };
 
+export type SourceNewsCount = {
+  source: string;
+  count: number;
+};
+
+export type DailyNewsCount = {
+  date: string;
+  count: number;
+  sources: SourceNewsCount[];
+};
+
+export type NewsStatsResponse = {
+  date_from: string;
+  date_to: string;
+  days: number;
+  total_items: number;
+  daily_counts: DailyNewsCount[];
+};
+
 type CompanySearchResponse = {
   ranking: CompanyRankingItem[];
   csv1_raw: Record<string, number>;
   csv2_raw: Record<string, number>;
 };
 
-const DEFAULT_API_BASE =
-  process.env.NODE_ENV === "production"
-    ? "http://43.160.243.207"
-    : "http://127.0.0.1:8000";
+const DEFAULT_API_BASE = "http://43.160.243.207";
 
 export function getApiBaseUrl() {
   return process.env.MARKET_HOT_API_BASE_URL ?? DEFAULT_API_BASE;
@@ -125,6 +141,18 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const getNewsSources = cache(async () => {
   return fetchJson<NewsSourcesResponse>("/api/news/sources");
+});
+
+export const getNewsStats = cache(async (params?: { days?: number }) => {
+  const searchParams = new URLSearchParams();
+
+  if (params?.days) {
+    searchParams.set("days", String(params.days));
+  }
+
+  const query = searchParams.toString();
+  const suffix = query ? `?${query}` : "";
+  return fetchJson<NewsStatsResponse>(`/api/news/stats${suffix}`);
 });
 
 export const getAnalysisDates = cache(async () => {

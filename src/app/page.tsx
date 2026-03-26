@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getInfoSources, getOverviewStats } from "@/lib/api";
+import { getInfoSources, getNewsStats, getOverviewStats } from "@/lib/api";
 import { getSourceName } from "@/lib/source-meta";
 
 function formatCompact(value: number) {
@@ -12,12 +12,14 @@ function formatCompact(value: number) {
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [overview, infoSources] = await Promise.all([
+  const [overview, infoSources, newsStats] = await Promise.all([
     getOverviewStats(),
     getInfoSources(),
+    getNewsStats({ days: 7 }),
   ]);
   const overviewMap = new Map(overview.sources.map((source) => [source.source, source]));
   const maxCount = Math.max(...overview.sources.map((source) => source.item_count), 1);
+  const latestDailyCount = newsStats.daily_counts.at(-1)?.count ?? 0;
   const searchRules = infoSources.search_rules.map((rule) => ({
     ...rule,
     terms: rule.include
@@ -32,24 +34,20 @@ export default async function Home() {
       <section className="hero-panel">
         <div className="hero-copy">
           <h1>信息聚合及热点趋势分析</h1>
-          <p className="hero-subtitle">持续新增信息源</p>
+          <p className="hero-subtitle">多源市场资讯汇聚、聚类归因与热点演化追踪</p>
         </div>
-        <div className="hero-meta">
-          <div>
-            <span className="meta-label">最新分析时间</span>
-            <strong>{overview.db_date}</strong>
-          </div>
-          <div>
-            <span className="meta-label">最新获取时间</span>
-            <strong>{overview.latest_item_time?.replace("T", " ").slice(0, 16) ?? "未知"}</strong>
-          </div>
+        <div className="hero-brief">
+          <p className="hero-brief-title">基于 BERTopic 进行多日新闻热点的动态分析</p>
+          <p className="hero-brief-text">
+            对近多日资讯进行主题聚类、关键词提炼与来源交叉比对，用于观察热点扩散路径、题材持续性与信息源结构变化。
+          </p>
         </div>
       </section>
 
       <section className="stats-grid">
         <article className="stat-card">
           <span className="meta-label">当日资讯总量</span>
-          <strong>{formatCompact(overview.total_items)}</strong>
+          <strong>{formatCompact(latestDailyCount)}</strong>
         </article>
         <article className="stat-card">
           <span className="meta-label">活跃信息源数</span>
@@ -60,8 +58,8 @@ export default async function Home() {
           <strong>{overview.analyzed_sources}</strong>
         </article>
         <article className="stat-card trend-card">
-          <span className="meta-label">近 7 天咨询量</span>
-          <strong>{overview.weekly_totals.at(-1)}</strong>
+          <span className="meta-label">近 7 天资讯量</span>
+          <strong>{formatCompact(newsStats.total_items)}</strong>
         </article>
       </section>
 
